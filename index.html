@@ -1,0 +1,193 @@
+ 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CreatorBoost</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #101010;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+header {
+  padding: 22px;
+  border-bottom: 1px solid #333;
+  font-size: 28px;
+  font-weight: bold;
+}
+span { color: #ff3333; }
+.hero {
+  text-align: center;
+  padding: 45px 20px;
+}
+h1 { font-size: 36px; }
+p { color: #bbb; }
+.controls {
+  max-width: 700px;
+  margin: auto;
+  padding: 20px;
+}
+input, select, button {
+  width: 100%;
+  padding: 14px;
+  margin: 5px 0;
+  border-radius: 8px;
+  font-size: 16px;
+}
+input, select {
+  background: #222;
+  color: white;
+  border: 1px solid #444;
+}
+button {
+  background: #e60023;
+  color: white;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+}
+#wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 18px;
+  padding: 20px;
+}
+.video {
+  background: #222;
+  border-radius: 12px;
+  overflow: hidden;
+  padding: 12px;
+}
+iframe {
+  width: 100%;
+  aspect-ratio: 16/9;
+  border: 0;
+}
+footer {
+  text-align: center;
+  padding: 30px;
+  color: #999;
+}
+</style>
+</head>
+<body>
+
+<header>▶ Creator<span>Boost</span></header>
+
+<section class="hero">
+<h1>Discover. Watch. Grow.</h1>
+<p>Real creators. Real audiences. Real opportunities.</p>
+<p>Discover new YouTube creators and share your content with the world.</p>
+</section>
+
+<section class="controls">
+<h2>Promote your video</h2>
+<input id="name" placeholder="Video or creator name">
+<input id="url" placeholder="Paste YouTube video link">
+<select id="category">
+<option>Entertainment</option>
+<option>Travel</option>
+<option>Music</option>
+<option>Gaming</option>
+<option>Education</option>
+<option>Business</option>
+<option>Lifestyle</option>
+<option>Sports</option>
+</select>
+<button onclick="addVideo()">Add Video</button>
+<h2>Discover creators</h2>
+<input id="search" placeholder="Search videos or categories" oninput="render()">
+<p id="count">0 / 100 videos</p>
+</section>
+
+<div id="wall"></div>
+
+<footer>
+CreatorBoost © 2026
+<p>Supporting genuine creator growth.</p>
+<p>Independent platform. Not affiliated with YouTube.</p>
+</footer>
+
+<script>
+let videos = [];
+try {
+  videos = JSON.parse(localStorage.getItem("creatorboost") || "[]");
+} catch(e) {}
+
+function addVideo() {
+  const name = document.getElementById("name").value.trim();
+  const url = document.getElementById("url").value.trim();
+  const category = document.getElementById("category").value;
+  let id = "";
+  try {
+    const u = new URL(url);
+    if (u.hostname === "youtu.be") {
+      id = u.pathname.split("/")[1];
+    } else if (["youtube.com","www.youtube.com","m.youtube.com"].includes(u.hostname)) {
+      id = u.searchParams.get("v") || u.pathname.split("/")[2];
+    }
+  } catch(e) {}
+
+  if (!name || !/^[a-zA-Z0-9_-]{11}$/.test(id)) {
+    alert("Please enter a name and valid YouTube link.");
+    return;
+  }
+
+  if (videos.length >= 100) {
+    alert("Maximum 100 videos.");
+    return;
+  }
+
+  if (videos.some(v => v.id === id)) {
+    alert("This video is already listed.");
+    return;
+  }
+
+  videos.push({name, id, category});
+  localStorage.setItem("creatorboost", JSON.stringify(videos));
+  document.getElementById("name").value = "";
+  document.getElementById("url").value = "";
+  render();
+}
+
+function render() {
+  const wall = document.getElementById("wall");
+  const search = document.getElementById("search").value.toLowerCase();
+  wall.replaceChildren();
+  document.getElementById("count").textContent = videos.length + " / 100 videos";
+
+  videos.filter(v =>
+    (v.name + " " + v.category).toLowerCase().includes(search)
+  ).forEach(v => {
+    const card = document.createElement("div");
+    card.className = "video";
+
+    const title = document.createElement("h3");
+    title.textContent = v.name;
+
+    const category = document.createElement("p");
+    category.textContent = v.category;
+
+    const play = document.createElement("button");
+    play.textContent = "Watch video";
+    play.onclick = () => {
+      const frame = document.createElement("iframe");
+      frame.src = "https://www.youtube.com/embed/" + v.id;
+      frame.title = v.name;
+      frame.allowFullscreen = true;
+      play.replaceWith(frame);
+    };
+
+    card.append(title, category, play);
+    wall.appendChild(card);
+  });
+}
+render();
+</script>
+
+</body>
+</html>
